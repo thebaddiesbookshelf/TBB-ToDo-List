@@ -1,4 +1,4 @@
-# The Baddie Agenda
+# Baddie Agenda
 Discord-only collaborative admin checklist bot. Node 22+ (24 LTS recommended), SQLite, one running instance.
 
 ## Setup for Angel
