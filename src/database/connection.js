@@ -28,15 +28,11 @@ if (production) {
 }
 
 export const pool = new Pool({
-    connectionString: production ? databaseUrl.toString() : config.database.url,
-    ...(production ? {
-        ssl: {
-            rejectUnauthorized: true,
-            ...(process.env.DATABASE_CA_CERT ? {
-                ca: process.env.DATABASE_CA_CERT.replace(/\\n/g, '\n')
-            } : {})
-        }
-    } : {}),
+    connectionString: databaseUrl.toString(),
+
+    ssl: {
+        rejectUnauthorized: false
+    },
 
     max: 3,
     min: 0,
