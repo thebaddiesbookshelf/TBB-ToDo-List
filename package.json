@@ -1,1 +1,29 @@
-{"name":"baddie-agenda","version":"1.0.0","private":true,"type":"module","scripts":{"start":"node index.js","check":"node --check index.js"},"engines":{"node":">=22"},"dependencies":{"discord.js":"^14.19.3","better-sqlite3":"^12.0.0","dotenv":"^16.5.0","luxon":"^3.6.1"},"allowScripts":{"better-sqlite3@12.11.1":true}}
+
+{
+  "name": "baddie-agenda",
+  "version": "2.0.0",
+  "description": "The Baddies Bookshelf's personal and collaborative productivity bot.",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "deploy:commands": "node scripts/deploy-commands.js",
+    "migrate:sqlite": "node scripts/migrate-sqlite.js",
+    "test": "node --test",
+    "check": "node --check src/index.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.5.0",
+    "pg": "^8.13.0",
+    "luxon": "^3.6.1"
+  },
+  "devDependencies": {
+    "better-sqlite3": "^12.0.0"
+  }
+}
