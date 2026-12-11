@@ -522,3 +522,67 @@ export async function restoreTask(
         return result.rows[0];
     });
 }
+
+// ─────────────────────────────────────────
+// Move task between agendas
+// ─────────────────────────────────────────
+
+export async function moveTask(
+    sourceAgendaId,
+    taskId,
+    destinationAgendaId
+) {
+    if (
+        String(sourceAgendaId) ===
+        String(destinationAgendaId)
+    ) {
+        throw new ValidationError(
+            'This task is already in that agenda.'
+        );
+    }
+
+    return transaction(async client => {
+        const agendaIds = [
+            String(sourceAgendaId),
+            String(destinationAgendaId)
+        ].sort();
+
+        for (const agendaId of agendaIds) {
+            await lockAgenda(client, agendaId);
+        }
+
+        const position = await getNextPosition(
+            client,
+            destinationAgendaId
+        );
+
+        const result = await client.query(`
+            UPDATE ${table}
+            SET
+                list_id = $3,
+                pos = $4
+            WHERE id = $1
+            AND list_id = $2
+            AND deleted = 0
+            RETURNING *
+        `, [
+            taskId,
+            sourceAgendaId,
+            destinationAgendaId,
+            position
+        ]);
+
+        const task = result.rows[0];
+
+        if (!task) {
+            throw new NotFoundError(
+                'This task no longer exists in the source agenda.'
+            );
+        }
+
+        await touchAgenda(client, sourceAgendaId);
+        await touchAgenda(client, destinationAgendaId);
+
+        return task;
+    });
+}

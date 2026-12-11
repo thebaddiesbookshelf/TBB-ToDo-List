@@ -187,21 +187,31 @@ function buildTaskSelect(data) {
         return null;
     }
 
+    const pageSize = data.pageSize ?? 8;
+    let taskNumber = (data.page ?? 0) * pageSize + 1;
+
+    const orderedTasks = STATUSES.flatMap(status =>
+        data.tasks.filter(task => task.status === status.id)
+    );
+
     return selectMenu({
         id: `agenda:select:${data.agenda.id}`,
 
         placeholder: 'Select a task to manage...',
 
-        options: data.tasks.map(task => ({
-            label: task.name,
-            value: String(task.id),
+        options: orderedTasks.map(task => {
+            const number = String(taskNumber++)
+                .padStart(2, '0');
 
-            description: getStatus(
-                task.status
-            ).label,
+            return {
+                label: truncate(`${number}. ${task.name}`, 100),
+                value: String(task.id),
 
-            emoji: STATUS_EMOJIS[task.status]
-        }))
+                description: getStatus(task.status).label,
+
+                emoji: STATUS_EMOJIS[task.status]
+            };
+        })
     });
 }
 

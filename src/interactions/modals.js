@@ -155,6 +155,15 @@ async function readTaskFields(interaction) {
         'due'
     );
 
+    const priority = interaction.fields
+        .getStringSelectValues('priority')[0]
+        ?? 'normal';
+
+    const assigned = interaction.fields
+        .getSelectedUsers('assigned', false);
+
+    const assignedId = assigned?.first()?.id ?? '';
+
     return {
         name: field(
             interaction,
@@ -166,13 +175,11 @@ async function readTaskFields(interaction) {
             'description'
         ) || null,
 
-        priority: normalizePriority(
-            field(interaction, 'priority')
-        ),
+        priority: normalizePriority(priority),
 
         assignedTo: await resolveAssignment(
             interaction,
-            field(interaction, 'assigned')
+            assignedId
         ),
 
         dueAt: due

@@ -49,7 +49,8 @@ import {
 } from '../ui/task-manager.js';
 
 import {
-    renderAgendaDeleteConfirmation
+    renderAgendaDeleteConfirmation,
+    renderTaskMoveMenu
 } from '../ui/settings.js';
 
 import {
@@ -247,7 +248,8 @@ async function handleTask(
     interaction,
     action,
     agendaId,
-    taskId
+    taskId,
+    value
 ) {
     assertPrivateMenu(interaction);
 
@@ -266,6 +268,59 @@ async function handleTask(
     );
 
     switch (action) {
+                case 'move':
+        case 'move-page': {
+            await deferMenu(interaction);
+
+            let destinations = await getDirectory(
+                interaction
+            );
+
+            destinations = destinations.filter(
+                destination =>
+                    String(destination.id) !== String(id) &&
+                    !destination.archived &&
+                    !destination.deleted
+            );
+
+            if (config.app.environment !== 'production') {
+                const prefix =
+                    process.env.DEV_AGENDA_PREFIX || '[TEST]';
+
+                destinations = destinations.filter(
+                    destination =>
+                        destination.name.startsWith(prefix)
+                );
+            }
+
+            const page = action === 'move-page'
+                ? Number(value)
+                : 0;
+
+            return updatePrivate(
+                interaction,
+                renderTaskMoveMenu({
+                    agenda,
+                    task,
+                    destinations,
+                    page: Number.isInteger(page) ? page : 0
+                })
+            );
+        }
+
+        case 'cancel-move': {
+            await deferMenu(interaction);
+
+            return updatePrivate(
+                interaction,
+                await taskManagerPayload(
+                    interaction,
+                    id,
+                    taskReference
+                )
+            );
+        }
+
         case 'edit': {
             const timezone = await getMyTimezone(
                 interaction
@@ -598,7 +653,8 @@ export async function handleButton(interaction) {
         namespace,
         action,
         first,
-        second
+        second,
+        third
     ] = interaction.customId.split(':');
 
     switch (namespace) {
@@ -622,7 +678,8 @@ export async function handleButton(interaction) {
                 interaction,
                 action,
                 first,
-                second
+                second,
+                third
             );
 
         case 'settings':

@@ -4,7 +4,8 @@ import {
 } from '../services/permissions.js';
 
 import {
-    changeTaskStatus
+    changeTaskStatus,
+    moveTask
 } from '../services/tasks.js';
 
 import {
@@ -237,6 +238,68 @@ async function selectReminder(interaction) {
 }
 
 // ─────────────────────────────────────────
+// Move task to another agenda
+// ─────────────────────────────────────────
+
+async function selectMoveDestination(
+    interaction,
+    agendaId,
+    taskId
+) {
+    assertPrivateMenu(interaction);
+
+    const sourceId = validateId(agendaId);
+    const taskReference = validateId(taskId);
+
+    const destinationId = validateId(
+        interaction.values[0]
+    );
+
+    await interaction.deferUpdate();
+
+    const destination = await assertAgendaAccess(
+        interaction,
+        destinationId
+    );
+
+    const moved = await moveTask(
+        interaction,
+        sourceId,
+        taskReference,
+        destinationId
+    );
+
+    const results = await Promise.allSettled([
+        refreshAfterChange(interaction, sourceId),
+        refreshAfterChange(interaction, destinationId)
+    ]);
+
+    const refreshFailed = results.some(
+        result =>
+            result.status === 'rejected' ||
+            result.value?.failed
+    );
+
+    await updatePrivate(
+        interaction,
+        feedback({
+            title: 'Task moved!',
+
+            description:
+                `**${moved.name}** has been moved to ` +
+                `**${destination.name}**. ♡` +
+                (refreshFailed
+                    ? '\n\nThe task was saved, but a posted agenda could not be refreshed.'
+                    : ''),
+
+            type: refreshFailed
+                ? 'warning'
+                : 'success'
+        })
+    );
+}
+
+// ─────────────────────────────────────────
 // Main select handler
 // ─────────────────────────────────────────
 
@@ -270,6 +333,17 @@ export async function handleSelect(interaction) {
         return selectTask(
             interaction,
             first
+        );
+    }
+
+    if (
+        namespace === 'task' &&
+        action === 'move-to'
+    ) {
+        return selectMoveDestination(
+            interaction,
+            first,
+            second
         );
     }
 

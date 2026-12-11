@@ -2,7 +2,9 @@ import {
     ModalBuilder,
     TextInputBuilder,
     TextInputStyle,
-    ActionRowBuilder
+    LabelBuilder,
+    StringSelectMenuBuilder,
+    UserSelectMenuBuilder
 } from 'discord.js';
 
 import { DateTime } from 'luxon';
@@ -22,7 +24,6 @@ function field({
 }) {
     const input = new TextInputBuilder()
         .setCustomId(id)
-        .setLabel(label)
         .setStyle(
             paragraph
                 ? TextInputStyle.Paragraph
@@ -45,15 +46,59 @@ function field({
         );
     }
 
-    return new ActionRowBuilder()
-        .addComponents(input);
+    return new LabelBuilder()
+        .setLabel(label)
+        .setTextInputComponent(input);
+}
+
+function priorityField(value = 'normal') {
+    const priorities = [
+        { label: 'Low', value: 'low', emoji: '🟢' },
+        { label: 'Normal', value: 'normal', emoji: '⚪' },
+        { label: 'High', value: 'high', emoji: '🟠' },
+        { label: 'Urgent', value: 'urgent', emoji: '🔴' }
+    ];
+
+    const menu = new StringSelectMenuBuilder()
+        .setCustomId('priority')
+        .setPlaceholder('Choose a priority...')
+        .setRequired(true)
+        .setMinValues(1)
+        .setMaxValues(1)
+        .addOptions(
+            priorities.map(priority => ({
+                ...priority,
+                default: priority.value === value
+            }))
+        );
+
+    return new LabelBuilder()
+        .setLabel('Priority')
+        .setStringSelectMenuComponent(menu);
+}
+
+function assignmentField(userId = null) {
+    const menu = new UserSelectMenuBuilder()
+        .setCustomId('assigned')
+        .setPlaceholder('Search for a member...')
+        .setRequired(false)
+        .setMinValues(0)
+        .setMaxValues(1);
+
+    if (userId) {
+        menu.setDefaultUsers(String(userId));
+    }
+
+    return new LabelBuilder()
+        .setLabel('Assigned member (optional)')
+        .setUserSelectMenuComponent(menu);
 }
 
 function modal(id, title, fields) {
     return new ModalBuilder()
         .setCustomId(id)
         .setTitle(title)
-        .addComponents(fields);
+        .addLabelComponents(fields);
 }
 
 function formatDueDate(dueAt, timezone) {
@@ -194,22 +239,9 @@ export function addTaskModal(agendaId) {
                 maxLength: 16
             }),
 
-            field({
-                id: 'priority',
-                label: 'Priority (optional)',
-                placeholder: 'low, normal, high, urgent',
-                value: 'normal',
-                required: false,
-                maxLength: 10
-            }),
+            priorityField(),
 
-            field({
-                id: 'assigned',
-                label: 'Assign to member (optional)',
-                placeholder: 'User ID or @mention',
-                required: false,
-                maxLength: 32
-            })
+            assignmentField()
         ]
     );
 }
@@ -279,23 +311,9 @@ export function editTaskModal(
                 maxLength: 16
             }),
 
-            field({
-                id: 'priority',
-                label: 'Priority',
-                placeholder: 'low, normal, high, urgent',
-                value: task.priority ?? 'normal',
-                required: false,
-                maxLength: 10
-            }),
+            priorityField(task.priority ?? 'normal'),
 
-            field({
-                id: 'assigned',
-                label: 'Assigned member (optional)',
-                placeholder: 'User ID or @mention',
-                value: task.assigned_to,
-                required: false,
-                maxLength: 32
-            })
+            assignmentField(task.assigned_to)
         ]
     );
 }

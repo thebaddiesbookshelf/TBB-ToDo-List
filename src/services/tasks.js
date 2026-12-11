@@ -457,3 +457,59 @@ export async function reorderTasks(
 
     return true;
 }
+
+// ─────────────────────────────────────────
+// Move task between agendas
+// ─────────────────────────────────────────
+
+export async function moveTask(
+    interaction,
+    sourceAgendaId,
+    taskId,
+    destinationAgendaId
+) {
+    await getTask(
+        interaction,
+        sourceAgendaId,
+        taskId
+    );
+
+    const destination = await assertAgendaAccess(
+        interaction,
+        destinationAgendaId
+    );
+
+    const moved = requireTask(
+        await tasks.moveTask(
+            sourceAgendaId,
+            taskId,
+            destinationAgendaId
+        )
+    );
+
+    await recordActivity({
+        userId: interaction.user.id,
+        agendaId: sourceAgendaId,
+        action: 'TASK_MOVED',
+        detail: `Moved task: ${moved.name} to ${destination.name}`,
+        metadata: {
+            taskId,
+            sourceAgendaId,
+            destinationAgendaId
+        }
+    });
+
+    await recordActivity({
+        userId: interaction.user.id,
+        agendaId: destinationAgendaId,
+        action: 'TASK_RECEIVED',
+        detail: `Received task: ${moved.name}`,
+        metadata: {
+            taskId,
+            sourceAgendaId,
+            destinationAgendaId
+        }
+    });
+
+    return moved;
+}

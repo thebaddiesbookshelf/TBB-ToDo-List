@@ -155,6 +155,12 @@ export function renderTaskManager({
             }),
 
             button({
+                id: `task:move:${agendaId}:${taskId}`,
+                label: 'Move',
+                style: ButtonStyle.Secondary
+            }),
+
+            button({
                 id: `task:delete:${agendaId}:${taskId}`,
                 emoji: 'delete',
                 style: ButtonStyle.Danger
@@ -200,6 +206,102 @@ export function renderTaskDeleteConfirmation({
 
             button({
                 id: `task:cancel-delete:${agenda.id}:${task.id}`,
+                label: 'Cancel',
+                emoji: 'back'
+            })
+        )
+    );
+
+    return v2Message(card, {
+        ephemeral: true
+    });
+}
+
+// ─────────────────────────────────────────
+// Move task menu
+// ─────────────────────────────────────────
+
+export function renderTaskMoveMenu({
+    agenda,
+    task,
+    destinations,
+    page = 0
+}) {
+    const card = container(
+        agenda.color ?? THEME.colors.default
+    );
+
+    const pageSize = 25;
+    const pageCount = Math.max(
+        1,
+        Math.ceil(destinations.length / pageSize)
+    );
+
+    page = Math.max(
+        0,
+        Math.min(page, pageCount - 1)
+    );
+
+    const available = destinations.slice(
+        page * pageSize,
+        (page + 1) * pageSize
+    );
+
+    card.addTextDisplayComponents(
+        textDisplay([
+            '-# ୨ৎ THE AGENDA EDIT / MOVE TASK',
+            '## A Change of Plans',
+            '',
+            `**Task:** ${escapeMarkdown(truncate(task.name, 200))}`,
+            `**Current agenda:** ${escapeMarkdown(agenda.name)}`,
+            '',
+            available.length
+                ? 'Choose the agenda you would like to move this task to.'
+                : 'There are no other available agendas.',
+            '',
+            '-# Your task details will move with it. ♡'
+        ].join('\n'))
+    );
+
+    if (available.length) {
+        card.addSeparatorComponents(
+            separator()
+        );
+
+        card.addActionRowComponents(
+            selectMenu({
+                id: `task:move-to:${agenda.id}:${task.id}`,
+                placeholder: 'Choose a destination agenda...',
+                options: available.map(destination => ({
+                    label: truncate(destination.name, 100),
+                    value: String(destination.id)
+                }))
+            })
+        );
+    }
+
+    if (pageCount > 1) {
+        card.addActionRowComponents(
+            buttonRow(
+                button({
+                    id: `task:move-page:${agenda.id}:${task.id}:${page - 1}`,
+                    label: 'Previous',
+                    disabled: page === 0
+                }),
+
+                button({
+                    id: `task:move-page:${agenda.id}:${task.id}:${page + 1}`,
+                    label: 'Next',
+                    disabled: page >= pageCount - 1
+                })
+            )
+        );
+    }
+
+    card.addActionRowComponents(
+        buttonRow(
+            button({
+                id: `task:cancel-move:${agenda.id}:${task.id}`,
                 label: 'Cancel',
                 emoji: 'back'
             })
