@@ -46,7 +46,7 @@ import {
 
 import {
     renderTaskDeleteConfirmation,
-    rendertaskMoveMenu
+    renderTaskMoveMenu
 } from '../ui/task-manager.js';
 
 import {
