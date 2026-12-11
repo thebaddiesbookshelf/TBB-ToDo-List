@@ -234,9 +234,9 @@ export function addTaskModal(agendaId) {
             field({
                 id: 'due',
                 label: 'Due date (optional)',
-                placeholder: 'YYYY-MM-DD HH:mm',
+                placeholder: 'e.g. tomorrow 9am or 01/09/2027 2pm',
                 required: false,
-                maxLength: 16
+                maxLength: 50
             }),
 
             priorityField(),
@@ -302,13 +302,13 @@ export function editTaskModal(
             field({
                 id: 'due',
                 label: 'Due date (optional)',
-                placeholder: 'YYYY-MM-DD HH:mm',
+                placeholder: 'e.g. tomorrow 9am or 01/09/2027 2pm',
                 value: formatDueDate(
                     task.due_at,
                     timezone
                 ),
                 required: false,
-                maxLength: 16
+                maxLength: 50
             }),
 
             priorityField(task.priority ?? 'normal'),
@@ -334,8 +334,8 @@ export function scheduleReminderModal(
             field({
                 id: 'datetime',
                 label: 'Reminder date and time',
-                placeholder: 'YYYY-MM-DD HH:mm',
-                maxLength: 16
+                placeholder: 'e.g. tomorrow 9am or 01/09/2027 2pm',
+                maxLength: 50
             }),
 
             field({

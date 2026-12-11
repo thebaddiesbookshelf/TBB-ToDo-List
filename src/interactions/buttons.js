@@ -45,12 +45,12 @@ import {
 } from '../ui/directory.js';
 
 import {
-    renderTaskDeleteConfirmation
+    renderTaskDeleteConfirmation,
+    rendertaskMoveMenu
 } from '../ui/task-manager.js';
 
 import {
     renderAgendaDeleteConfirmation,
-    renderTaskMoveMenu
 } from '../ui/settings.js';
 
 import {

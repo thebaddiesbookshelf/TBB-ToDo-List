@@ -177,20 +177,85 @@ export function parseDateTime(
     const text = validateText(value, {
         label: 'Date and time',
         max: 50
-    });
+    }).trim();
 
-    const date = DateTime.fromFormat(
-        text,
-        'yyyy-MM-dd HH:mm',
-        { zone }
+    const now = DateTime.now().setZone(zone);
+
+    let normalized = text
+        .replace(/\s+/g, ' ')
+        .replace(/\s*(am|pm)$/i, (_, period) =>
+            ` ${period.toUpperCase()}`
+        );
+
+    const relative = normalized.match(
+        /^(today|tomorrow)\s+(.+)$/i
     );
 
-    if (
-        !date.isValid ||
-        date.toFormat('yyyy-MM-dd HH:mm') !== text
-    ) {
+    if (relative) {
+        const day = relative[1].toLowerCase() === 'tomorrow'
+            ? now.plus({ days: 1 })
+            : now;
+
+        normalized =
+            `${day.toFormat('yyyy-MM-dd')} ${relative[2]}`;
+    }
+
+    const shortDate = normalized.match(
+        /^(\d{1,2})\/(\d{1,2})\s+(.+)$/
+    );
+
+    if (shortDate) {
+        normalized =
+            `${shortDate[1]}/${shortDate[2]}/${now.year} ${shortDate[3]}`;
+    }
+
+    const formats = [
+        'yyyy-MM-dd HH:mm',
+        'yyyy-MM-dd H:mm',
+        'yyyy-MM-dd h:mm a',
+        'yyyy-MM-dd h a',
+        'M/d/yyyy H:mm',
+        'M/d/yyyy h:mm a',
+        'M/d/yyyy h a'
+    ];
+
+    let date = null;
+
+    for (const format of formats) {
+        const candidate = DateTime.fromFormat(
+            normalized,
+            format,
+            {
+                zone,
+                locale: 'en-US'
+            }
+        );
+
+        if (candidate.isValid) {
+            const requestedTime = DateTime.fromFormat(
+                normalized,
+                format,
+                {
+                    zone: 'UTC',
+                    locale: 'en-US'
+                }
+            );
+
+            if (
+                candidate.toFormat('yyyy-MM-dd HH:mm') !==
+                requestedTime.toFormat('yyyy-MM-dd HH:mm')
+            ) {
+                continue;
+            }
+
+            date = candidate;
+            break;
+        }
+    }
+
+    if (!date) {
         throw new ValidationError(
-            'Please use YYYY-MM-DD HH:mm, for example 2027-01-09 14:00.'
+            'Please enter a date and time, such as tomorrow 9am, 01/09/2027 2pm, or 2027-01-09 14:00.'
         );
     }
 
